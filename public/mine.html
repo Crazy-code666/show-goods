@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>我的</title>
+  <link rel="stylesheet" href="/css/app.css">
+  <style>
+    .profile { display: flex; align-items: center; background: var(--grad);
+      padding: 40px 20px 50px; color: #fff; border-radius: 0 0 28px 28px; box-shadow: 0 16px 40px rgba(225,37,27,0.3); }
+    .avatar-btn { width: 66px; height: 66px; border-radius: 50%; overflow: hidden; border: 2px solid rgba(255,255,255,0.6);
+      background: rgba(255,255,255,0.3); display: flex; align-items: center; justify-content: center;
+      margin-right: 14px; flex-shrink: 0; cursor: pointer; font-size: 26px; color: #fff; }
+    .avatar-btn img { width: 100%; height: 100%; object-fit: cover; }
+    .nickname-input { font-size: 19px; font-weight: 800; color: #fff; background: transparent; border: none;
+      outline: none; padding: 4px 0; width: 100%; }
+    .uid { font-size: 12px; opacity: 0.9; margin-top: 4px; }
+    .save-btn { background: rgba(255,255,255,0.25); border: 1px solid rgba(255,255,255,0.6); color: #fff;
+      font-size: 13px; font-weight: 700; padding: 7px 15px; border-radius: 20px; flex-shrink: 0; cursor: pointer; }
+    .menu-line { display: flex; justify-content: space-between; align-items: center; padding: 14px 2px;
+      font-size: 15px; border-bottom: 1px solid #f5f5f5; cursor: pointer; }
+    .menu-line:last-child { border-bottom: none; }
+    .menu-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .menu-left .txt { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .menu-emoji { font-size: 18px; }
+    .arrow { color: #c0c0c0; font-size: 20px; }
+  </style>
+</head>
+<body>
+  <div class="nav-bar">
+    <div class="nav-logo"><img src="https://ji-nan-lun-hua.oss-cn-beijing.aliyuncs.com/logo/logo.jpg" alt="logo"></div>
+    <div class="nav-title">我的</div>
+  </div>
+
+  <div class="page-wrap">
+    <div class="profile">
+      <div class="avatar-btn" id="avatarBtn" onclick="chooseAvatar()">客</div>
+      <div class="flex-1" style="min-width:0;">
+        <input class="nickname-input" id="nicknameInput" placeholder="点击填写昵称" value="">
+        <div class="uid">当前访客</div>
+      </div>
+      <div class="save-btn" onclick="saveProfile()">保存</div>
+    </div>
+
+    <div class="card">
+      <div class="menu-line" onclick="openSchoolModal()">
+        <div class="menu-left"><span class="menu-emoji">🏫</span><span class="txt" id="schoolName">当前学校：未选择</span></div>
+        <span class="arrow">›</span>
+      </div>
+      <div class="menu-line" onclick="copyWechat()">
+        <div class="menu-left"><span class="menu-emoji">💬</span><span class="txt" id="wechatName">商家微信：未配置</span></div>
+        <span class="arrow">›</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="menu-line" onclick="location.href='/category.html'">
+        <div class="menu-left"><span class="menu-emoji">🛼</span><span class="txt">浏览全部商品</span></div>
+        <span class="arrow">›</span>
+      </div>
+      <div class="menu-line" id="adminProducts" style="display:none;" onclick="location.href='/admin.html?tab='">
+        <div class="menu-left"><span class="menu-emoji">📦</span><span class="txt">商品管理</span></div>
+        <span class="arrow">›</span>
+      </div>
+      <div class="menu-line" id="adminSchools" style="display:none;" onclick="location.href='/admin.html?tab=school'">
+        <div class="menu-left"><span class="menu-emoji">🏫</span><span class="txt">学校管理（添加学校/设置微信）</span></div>
+        <span class="arrow">›</span>
+      </div>
+      <div class="menu-line" id="adminNotices" style="display:none;" onclick="location.href='/admin.html?tab=notice'">
+        <div class="menu-left"><span class="menu-emoji">📢</span><span class="txt">公告管理（发布/编辑公告）</span></div>
+        <span class="arrow">›</span>
+      </div>
+      <div class="menu-line" id="adminLogin" style="display:none;" onclick="loginAdmin()">
+        <div class="menu-left"><span class="menu-emoji">🔑</span><span class="txt">管理员登录</span></div>
+        <span class="arrow">›</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-bar">
+    <a class="tab-item" href="/"><span class="tab-icon">🏠</span>首页</a>
+    <a class="tab-item" href="/category.html"><span class="tab-icon">📂</span>分类</a>
+    <a class="tab-item active" href="/mine.html"><span class="tab-icon">👤</span>我的</a>
+  </div>
+
+  <!-- 更换学校弹窗 -->
+  <div class="mask" id="schoolModal" style="display:none;">
+    <div class="modal">
+      <div id="stepRegion">
+        <div class="modal-title">📍 请选择你的地区</div>
+        <div class="modal-sub">每个地区的学校不同</div>
+        <div id="regionList"></div>
+        <div class="modal-skip" onclick="closeSchoolModal()">取消</div>
+      </div>
+      <div id="stepSchool" style="display:none;">
+        <div class="modal-title">🏫 请选择你的学校</div>
+        <div class="modal-sub">商家微信将根据学校显示</div>
+        <div class="region-back" onclick="backToRegions()">‹ 切换地区</div>
+        <div class="school-list" id="schoolList" style="max-height:320px;overflow-y:auto;"></div>
+        <div class="modal-save" onclick="confirmSchool()">确认</div>
+        <div class="modal-skip" onclick="closeSchoolModal()">取消</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+  <div id="loading"></div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    let user = null;
+    let schools = [];
+    let school = null;
+    let schoolId = 0;
+    let selectedRegionId = null;
+    let isAdmin = false;
+
+    async function refresh() {
+      const [schoolsList, u] = await Promise.all([SG.api('/schools'), SG.userGet()]);
+      schools = schoolsList || [];
+      user = u;
+      school = (u && u.school_id && schools.find((s) => s.id === u.school_id)) || null;
+      document.getElementById('schoolName').textContent = '当前学校：' + (school ? school.name : '未选择');
+      const wechat = (school && school.wechat) || '';
+      document.getElementById('wechatName').textContent = '商家微信：' + (wechat || '未配置');
+      document.getElementById('nicknameInput').value = (u && u.nickname) || '';
+      const btn = document.getElementById('avatarBtn');
+      if (u && u.avatar) btn.innerHTML = `<img src="${u.avatar}">`;
+      else btn.textContent = u && u.nickname ? u.nickname[0] : '客';
+      checkAdmin();
+    }
+
+    // 管理员状态：从本地判断（登录成功存标记）
+    function checkAdmin() {
+      const adminOk = localStorage.getItem('sg_admin_ok') === '1';
+      isAdmin = adminOk;
+      document.getElementById('adminProducts').style.display = adminOk ? 'flex' : 'none';
+      document.getElementById('adminSchools').style.display = adminOk ? 'flex' : 'none';
+      document.getElementById('adminNotices').style.display = adminOk ? 'flex' : 'none';
+      document.getElementById('adminLogin').style.display = adminOk ? 'none' : 'flex';
+    }
+
+    window.loginAdmin = function () {
+      const pwd = prompt('请输入管理员密码');
+      if (!pwd) return;
+      SG.showLoading();
+      SG.api('/admin', { method: 'POST', data: { action: 'check' }, admin: true })
+        .then(() => {
+          localStorage.setItem('sg_admin_pwd', pwd);
+          localStorage.setItem('sg_admin_ok', '1');
+          SG.hideLoading();
+          SG.toast('登录成功', 'success');
+          checkAdmin();
+        })
+        .catch((e) => { SG.hideLoading(); SG.toast('密码错误或未授权'); localStorage.removeItem('sg_admin_pwd'); });
+    };
+
+    // 头像
+    window.chooseAvatar = function () {
+      SG.pickAndUpload((url) => {
+        SG.userApi('/profile', { avatar: url }).then(() => { refresh(); SG.toast('头像已保存', 'success'); });
+      });
+    };
+
+    window.saveProfile = function () {
+      const nickname = document.getElementById('nicknameInput').value.trim();
+      if (!nickname) return SG.toast('请填写昵称');
+      SG.showLoading();
+      SG.userApi('/profile', { nickname })
+        .then(() => { SG.hideLoading(); SG.toast('已保存', 'success'); refresh(); })
+        .catch((e) => { SG.hideLoading(); SG.toast(e.message); });
+    };
+
+    window.copyWechat = function () {
+      const id = (school && school.wechat) || '';
+      if (!id) return SG.toast('商家微信未配置');
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(id).then(() => SG.toast('微信号已复制', 'success'));
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = id; document.body.appendChild(ta); ta.select();
+        document.execCommand('copy'); document.body.removeChild(ta);
+        SG.toast('微信号已复制', 'success');
+      }
+    };
+
+    // 更换学校（两步）
+    window.openSchoolModal = async function () {
+      document.getElementById('schoolModal').style.display = 'flex';
+      document.getElementById('stepRegion').style.display = 'block';
+      document.getElementById('stepSchool').style.display = 'none';
+      const regions = await SG.api('/regions');
+      document.getElementById('regionList').innerHTML = regions.map((r) =>
+        `<div class="region-item" onclick="pickRegion(${r.id})"><span>${r.name}</span><span class="school-check">›</span></div>`
+      ).join('');
+    };
+    window.closeSchoolModal = function () { document.getElementById('schoolModal').style.display = 'none'; };
+
+    window.pickRegion = async function (regionId) {
+      selectedRegionId = regionId;
+      document.getElementById('stepRegion').style.display = 'none';
+      document.getElementById('stepSchool').style.display = 'block';
+      const s = await SG.api('/schools?region=' + regionId);
+      document.getElementById('schoolList').innerHTML = s.length
+        ? s.map((x) => `<div class="school-item" data-id="${x.id}" onclick="pickSchool(${x.id})"><span>${x.name}</span><span class="school-check"></span></div>`).join('')
+        : '<div class="empty">该地区暂无可选学校</div>';
+    };
+    window.backToRegions = function () {
+      document.getElementById('stepSchool').style.display = 'none';
+      document.getElementById('stepRegion').style.display = 'block';
+    };
+    window.pickSchool = function (id) {
+      schoolId = id;
+      document.querySelectorAll('#schoolList .school-item').forEach((el) => {
+        el.classList.toggle('active', Number(el.dataset.id) === id);
+        el.querySelector('.school-check').textContent = Number(el.dataset.id) === id ? '✓' : '';
+      });
+    };
+    window.confirmSchool = async function () {
+      if (!schoolId) return SG.toast('请选择学校');
+      SG.showLoading();
+      try {
+        await SG.userApi('/profile', { school_id: schoolId });
+        SG.hideLoading();
+        SG.toast('已保存', 'success');
+        closeSchoolModal();
+        refresh();
+      } catch (e) { SG.hideLoading(); SG.toast(e.message); }
+    };
+
+    refresh();
+  </script>
+</body>
+</html>

@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>管理端</title>
+  <link rel="stylesheet" href="/css/app.css">
+  <style>
+    .tabs { display: flex; background: #fff; border-radius: 12px; padding: 4px; margin: 10px; box-shadow: 0 6px 20px rgba(0,0,0,0.06); }
+    .tab { flex: 1; text-align: center; padding: 10px 0; font-size: 14px; font-weight: 700; color: #999;
+      border-radius: 10px; cursor: pointer; }
+    .tab.active { background: var(--grad); color: #fff; }
+    .head { display: flex; justify-content: space-between; align-items: center; margin: 10px; }
+    .title { font-size: 17px; font-weight: 800; }
+    .add-btn { background: var(--grad); color: #fff; font-size: 13px; font-weight: 700; padding: 7px 14px;
+      border-radius: 20px; cursor: pointer; }
+    .tip { font-size: 12px; color: #999; margin: 0 10px 10px; }
+    .s-region { display: inline-block; font-size: 11px; color: #e1251b; background: #fff1f0;
+      padding: 2px 6px; border-radius: 4px; margin-top: 4px; }
+    .n-title { font-size: 15px; font-weight: 700; }
+    .n-content { font-size: 12px; color: #999; margin-top: 4px; }
+    .n-status { font-size: 11px; margin-top: 4px; }
+    .n-status.on { color: #1a8f4c; }
+    .n-status.off { color: #bbb; }
+
+    /* 表单 */
+    .form-panel { max-height: 85vh; overflow-y: auto; }
+    .form-title { font-size: 17px; font-weight: 800; margin-bottom: 12px; }
+    .img-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .form-img { width: 80px; height: 80px; border-radius: 8px; background: #f5f5f5; object-fit: cover; }
+    .upload-btn { background: #fff3f1; color: #e1251b; border: 1px dashed #ffb8ae; border-radius: 8px;
+      padding: 12px 16px; font-size: 13px; cursor: pointer; }
+    .status-row { display: flex; align-items: center; gap: 10px; font-size: 14px; margin-bottom: 10px; }
+    .status-row select { flex: 1; height: 46px; background: #f5f5f5; border: none; border-radius: 8px; padding: 0 10px; font-size: 14px; }
+    .btn-row { display: flex; gap: 10px; margin-top: 10px; }
+    .btn { flex: 1; text-align: center; padding: 12px 0; border-radius: 22px; font-size: 15px; font-weight: 700; cursor: pointer; }
+    .btn.cancel { background: #f0f0f0; color: #666; }
+    .btn.save { background: var(--grad); color: #fff; }
+
+    /* 图文编辑器 */
+    .desc-editor { margin-bottom: 10px; }
+    .desc-editor-title { font-size: 14px; font-weight: 800; margin-bottom: 8px; }
+    .desc-block { position: relative; background: #fafafa; border-radius: 8px; padding: 8px; margin-bottom: 8px; }
+    .desc-block textarea { width: 100%; min-height: 60px; font-size: 13px; line-height: 1.7; border: none;
+      background: transparent; outline: none; resize: vertical; font-family: inherit; }
+    .desc-block img { width: 100%; border-radius: 6px; display: block; }
+    .desc-block-del { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; line-height: 22px;
+      text-align: center; background: rgba(0,0,0,0.45); color: #fff; border-radius: 50%; font-size: 11px; cursor: pointer; z-index: 3; }
+    .desc-insert-bar { display: flex; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed #eee; }
+    .desc-insert-btn { flex: 1; text-align: center; background: #fff; color: #e1251b; border: 1px solid #ffd9d5;
+      border-radius: 6px; padding: 6px 0; font-size: 12px; cursor: pointer; }
+    .desc-insert-btn.img { color: #2b6cb0; border-color: #cfe3f7; }
+
+    /* 多图 */
+    .images-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+    .image-cell { position: relative; width: 90px; height: 90px; border-radius: 8px; overflow: hidden; background: #f5f5f5; }
+    .image-cell img { width: 100%; height: 100%; object-fit: cover; }
+    .image-cell-del { position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; line-height: 20px;
+      text-align: center; background: rgba(0,0,0,0.5); color: #fff; border-radius: 50%; font-size: 10px; cursor: pointer; }
+    .image-add { display: flex; flex-direction: column; align-items: center; justify-content: center;
+      border: 1px dashed #ffb8ae; background: #fff3f1; color: #e1251b; cursor: pointer; }
+    .image-add .plus { font-size: 26px; line-height: 1; }
+    .image-add .txt { font-size: 11px; margin-top: 4px; }
+    .images-tip { font-size: 11px; color: #999; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+  <div class="nav-bar">
+    <a class="nav-back" href="/mine.html">‹</a>
+    <div class="nav-title">管理端</div>
+  </div>
+
+  <div class="page-wrap">
+    <div class="tabs">
+      <div class="tab active" data-tab="" onclick="switchTab('')">📦 商品</div>
+      <div class="tab" data-tab="school" onclick="switchTab('school')">🏫 学校</div>
+      <div class="tab" data-tab="notice" onclick="switchTab('notice')">📢 公告</div>
+    </div>
+
+    <!-- 商品 Tab -->
+    <div id="tabProducts">
+      <div class="head">
+        <span class="title">📦 商品管理</span>
+        <span class="add-btn" onclick="openProductForm()">＋ 新增商品</span>
+      </div>
+      <div id="productList"></div>
+    </div>
+
+    <!-- 学校 Tab -->
+    <div id="tabSchools" style="display:none;">
+      <div class="head">
+        <span class="title">🏫 学校管理</span>
+        <span class="add-btn" onclick="openSchoolForm()">＋ 新增学校</span>
+      </div>
+      <div class="tip">为每个学校设置所属地区与商家微信号</div>
+      <div id="schoolList"></div>
+    </div>
+
+    <!-- 公告 Tab -->
+    <div id="tabNotices" style="display:none;">
+      <div class="head">
+        <span class="title">📢 公告管理</span>
+        <span class="add-btn" onclick="openNoticeForm()">＋ 发布公告</span>
+      </div>
+      <div class="tip">首页公告栏展示上架中的公告</div>
+      <div id="noticeList"></div>
+    </div>
+  </div>
+
+  <!-- 商品表单弹窗 -->
+  <div class="mask" id="productModal" style="display:none;">
+    <div class="modal form-panel" style="width:88%;max-width:380px;text-align:left;">
+      <div class="form-title" id="productFormTitle">➕ 新增商品</div>
+      <input class="field" id="f_name" placeholder="商品名称 *">
+      <div class="row2">
+        <input class="field" id="f_price" placeholder="价格(元) *" type="number">
+        <input class="field" id="f_original" placeholder="原价(元)" type="number">
+      </div>
+      <select class="field" id="f_category"></select>
+      <div class="img-row">
+        <img class="form-img" id="f_cover" style="display:none;">
+        <span class="upload-btn" onclick="uploadCover()">📷 上传封面</span>
+      </div>
+      <div class="desc-editor-title">🖼️ 商品轮播图（可多张）</div>
+      <div class="images-grid" id="f_imagesGrid"></div>
+      <span class="upload-btn" style="display:inline-block;" onclick="addGalleryImage()">＋ 添加轮播图</span>
+      <div class="images-tip">最多 9 张，不传则详情页用封面图</div>
+
+      <div class="desc-editor">
+        <div class="desc-editor-title">📝 商品介绍（公众号式图文混排）</div>
+        <div id="f_descBlocks"></div>
+        <div class="desc-insert-bar">
+          <div class="desc-insert-btn" onclick="addTextBlock()">＋ 文字段</div>
+          <div class="desc-insert-btn img" onclick="addImageBlock()">🖼️ 插入图片</div>
+        </div>
+      </div>
+
+      <div class="status-row">
+        <span>状态</span>
+        <select id="f_status"><option value="1">上架</option><option value="0">下架</option></select>
+      </div>
+      <div class="btn-row">
+        <div class="btn cancel" onclick="closeProductModal()">取消</div>
+        <div class="btn save" onclick="saveProduct()">保存</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 学校表单弹窗 -->
+  <div class="mask" id="schoolModal" style="display:none;">
+    <div class="modal form-panel" style="width:88%;max-width:380px;text-align:left;">
+      <div class="form-title" id="schoolFormTitle">➕ 新增学校</div>
+      <input class="field" id="s_name" placeholder="学校名称 *">
+      <select class="field" id="s_region"></select>
+      <input class="field" id="s_wechat" placeholder="商家微信号（用户选该校后展示）">
+      <input class="field" id="s_sort" placeholder="排序（越小越靠前）" type="number">
+      <div class="btn-row">
+        <div class="btn cancel" onclick="closeSchoolModal()">取消</div>
+        <div class="btn save" onclick="saveSchool()">保存</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 公告表单弹窗 -->
+  <div class="mask" id="noticeModal" style="display:none;">
+    <div class="modal form-panel" style="width:88%;max-width:380px;text-align:left;">
+      <div class="form-title" id="noticeFormTitle">📢 发布公告</div>
+      <input class="field" id="n_title" placeholder="公告标题 *">
+      <textarea class="field area-lg" id="n_content" placeholder="公告内容（可写很多，支持长文）"></textarea>
+      <div class="row2">
+        <input class="field" id="n_sort" placeholder="排序" type="number">
+        <select class="field" id="n_status"><option value="1">展示</option><option value="0">隐藏</option></select>
+      </div>
+      <div class="btn-row">
+        <div class="btn cancel" onclick="closeNoticeModal()">取消</div>
+        <div class="btn save" onclick="saveNotice()">保存</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+  <div id="loading"></div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    const REGIONS = SG.REGIONS;
+    let products = [], schools = [], notices = [], categories = [];
+    let editingProduct = null, editingSchool = null, editingNotice = null;
+    // 表单状态
+    let cover = '', gallery = [], descBlocks = [];
+
+    function adminApi(action, data) {
+      return SG.api('/admin', { method: 'POST', data: { action, data }, admin: true });
+    }
+
+    // ===== 登录校验 =====
+    function ensureAdmin() {
+      if (localStorage.getItem('sg_admin_ok') !== '1') {
+        SG.toast('请先在我的页登录管理员');
+        setTimeout(() => location.href = '/mine.html', 800);
+        return false;
+      }
+      return true;
+    }
+
+    // ===== 加载 =====
+    async function load() {
+      if (!ensureAdmin()) return;
+      SG.showLoading();
+      try {
+        const params = new URLSearchParams(location.search);
+        const tab = params.get('tab') || '';
+        switchTab(tab);
+        const [p, s, n, c] = await Promise.all([
+          adminApi('list'), adminApi('listSchools'), adminApi('listNotices'), SG.api('/categories')
+        ]);
+        products = p || []; schools = s || []; notices = n || []; categories = c || [];
+        renderProducts(); renderSchools(); renderNotices();
+        // 分类下拉
+        document.getElementById('f_category').innerHTML = categories.map((x) =>
+          `<option value="${x.id}">${x.name}</option>`).join('');
+        document.getElementById('s_region').innerHTML = REGIONS.map((r) =>
+          `<option value="${r.id}">${r.name}</option>`).join('');
+      } catch (e) { SG.toast(e.message); }
+      SG.hideLoading();
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab').forEach((el) => el.classList.toggle('active', el.dataset.tab === tab));
+      document.getElementById('tabProducts').style.display = tab === '' ? 'block' : 'none';
+      document.getElementById('tabSchools').style.display = tab === 'school' ? 'block' : 'none';
+      document.getElementById('tabNotices').style.display = tab === 'notice' ? 'block' : 'none';
+    }
+
+    // ===== 商品列表 =====
+    function renderProducts() {
+      document.getElementById('productList').innerHTML = products.length
+        ? products.map((p) => `<div class="p-item">
+            <img class="p-img" src="${p.image || ''}">
+            <div class="p-info">
+              <div class="p-name">${p.name}</div>
+              <div class="p-meta">¥${p.price} · ${catName(p.category_id)}</div>
+              <div class="p-status ${p.status === 1 ? 'on' : 'off'}">${p.status === 1 ? '● 上架中' : '○ 已下架'}</div>
+            </div>
+            <div class="p-actions">
+              <span class="act" onclick="openProductForm(${p.id})">编辑</span>
+              <span class="act" onclick="toggleProduct(${p.id})">${p.status === 1 ? '下架' : '上架'}</span>
+              <span class="act danger" onclick="deleteProduct(${p.id})">删除</span>
+            </div>
+          </div>`).join('')
+        : '<div class="empty">暂无商品，点右上角新增</div>';
+    }
+    function catName(id) {
+      const c = categories.find((x) => x.id === Number(id));
+      return c ? c.name : '未分类';
+    }
+
+    // ===== 商品表单 =====
+    window.openProductForm = function (id) {
+      editingProduct = id ? products.find((x) => x.id === id) : null;
+      document.getElementById('productFormTitle').textContent = editingProduct ? '✏️ 编辑商品' : '➕ 新增商品';
+      const f = editingProduct || {};
+      document.getElementById('f_name').value = f.name || '';
+      document.getElementById('f_price').value = f.price != null ? f.price : '';
+      document.getElementById('f_original').value = f.original_price || '';
+      document.getElementById('f_category').value = f.category_id || categories[0]?.id || 1;
+      document.getElementById('f_status').value = f.status === 0 ? 0 : 1;
+      cover = f.image || '';
+      gallery = Array.isArray(f.images) ? f.images.slice() : [];
+      descBlocks = Array.isArray(f.description) ? f.description.map((b) => ({ ...b, key: Math.random().toString(36).slice(2, 8) })) : [];
+      if (!descBlocks.length) descBlocks = [{ key: 'k1', type: 'text', text: '' }];
+      renderCover(); renderGallery(); renderDescBlocks();
+      document.getElementById('productModal').style.display = 'flex';
+    };
+    window.closeProductModal = function () { document.getElementById('productModal').style.display = 'none'; };
+
+    window.uploadCover = function () {
+      SG.pickAndUpload((url) => { cover = url; renderCover(); });
+    };
+    function renderCover() {
+      const img = document.getElementById('f_cover');
+      if (cover) { img.src = cover; img.style.display = 'block'; } else img.style.display = 'none';
+    }
+
+    window.addGalleryImage = function () {
+      SG.pickAndUpload((url) => { if (gallery.length < 9) { gallery.push(url); renderGallery(); } });
+    };
+    window.removeGalleryImage = function (i) { gallery.splice(i, 1); renderGallery(); };
+    function renderGallery() {
+      document.getElementById('f_imagesGrid').innerHTML = gallery.map((u, i) =>
+        `<div class="image-cell"><img src="${u}"><span class="image-cell-del" onclick="removeGalleryImage(${i})">✕</span></div>`
+      ).join('');
+    }
+
+    // 图文编辑器
+    function renderDescBlocks() {
+      document.getElementById('f_descBlocks').innerHTML = descBlocks.map((b, i) => `<div class="desc-block">
+        ${b.type === 'image'
+          ? `<img src="${b.url}">`
+          : `<textarea placeholder="输入文字…" oninput="descTextInput(${i}, this.value)">${b.text || ''}</textarea>`}
+        <span class="desc-block-del" onclick="removeDescBlock(${i})">✕</span>
+        <div class="desc-insert-bar">
+          <div class="desc-insert-btn" onclick="insertTextBlock(${i})">＋ 文字</div>
+          <div class="desc-insert-btn img" onclick="insertImageBlock(${i})">🖼️ 图片</div>
+        </div>
+      </div>`).join('');
+    }
+    window.descTextInput = function (i, v) { descBlocks[i].text = v; };
+    window.insertTextBlock = function (i) { descBlocks.splice(i + 1, 0, { key: 'k' + Math.random().toString(36).slice(2, 8), type: 'text', text: '' }); renderDescBlocks(); };
+    window.insertImageBlock = function (i) {
+      SG.pickAndUpload((url) => { descBlocks.splice(i + 1, 0, { key: 'k' + Math.random().toString(36).slice(2, 8), type: 'image', url }); renderDescBlocks(); });
+    };
+    window.addTextBlock = function () { descBlocks.push({ key: 'k' + Math.random().toString(36).slice(2, 8), type: 'text', text: '' }); renderDescBlocks(); };
+    window.addImageBlock = function () {
+      SG.pickAndUpload((url) => { descBlocks.push({ key: 'k' + Math.random().toString(36).slice(2, 8), type: 'image', url }); renderDescBlocks(); });
+    };
+    window.removeDescBlock = function (i) { descBlocks.splice(i, 1); renderDescBlocks(); };
+
+    window.saveProduct = async function () {
+      const name = document.getElementById('f_name').value.trim();
+      const price = document.getElementById('f_price').value;
+      if (!name || !price) return SG.toast('名称和价格必填');
+      SG.showLoading();
+      try {
+        await adminApi('save', {
+          id: editingProduct ? editingProduct.id : undefined,
+          name,
+          price: Number(price),
+          original_price: document.getElementById('f_original').value ? Number(document.getElementById('f_original').value) : null,
+          category_id: Number(document.getElementById('f_category').value),
+          image: cover,
+          images: gallery,
+          description: descBlocks.filter((b) => b.type === 'image' ? !!b.url : !!b.text),
+          status: Number(document.getElementById('f_status').value),
+        });
+        SG.hideLoading(); SG.toast('已保存', 'success');
+        closeProductModal(); load();
+      } catch (e) { SG.hideLoading(); SG.toast(e.message); }
+    };
+    window.toggleProduct = async function (id) {
+      const p = products.find((x) => x.id === id);
+      await adminApi('save', { id: p.id, name: p.name, category_id: p.category_id, price: p.price,
+        original_price: p.original_price, image: p.image, images: p.images || [], description: p.description || [],
+        status: p.status === 1 ? 0 : 1 });
+      load();
+    };
+    window.deleteProduct = function (id) {
+      if (!confirm('确定删除该商品？')) return;
+      adminApi('delete', { id }).then(() => { SG.toast('已删除', 'success'); load(); });
+    };
+
+    // ===== 学校 =====
+    function renderSchools() {
+      document.getElementById('schoolList').innerHTML = schools.length
+        ? schools.map((s) => `<div class="p-item">
+            <div class="p-info">
+              <div class="p-name">${s.name}</div>
+              <div><span class="s-region">📍 ${SG.regionName(s.region_id)}</span></div>
+              <div class="p-meta">微信：${s.wechat || '未设置'}</div>
+              <div class="p-meta">排序 ${s.sort || 0}</div>
+            </div>
+            <div class="p-actions">
+              <span class="act" onclick="openSchoolForm(${s.id})">编辑</span>
+              <span class="act danger" onclick="deleteSchool(${s.id})">删除</span>
+            </div>
+          </div>`).join('')
+        : '<div class="empty">暂无学校，点右上角新增</div>';
+    }
+    window.openSchoolForm = function (id) {
+      editingSchool = id ? schools.find((x) => x.id === id) : null;
+      document.getElementById('schoolFormTitle').textContent = editingSchool ? '✏️ 编辑学校' : '➕ 新增学校';
+      const s = editingSchool || {};
+      document.getElementById('s_name').value = s.name || '';
+      document.getElementById('s_region').value = s.region_id || 1;
+      document.getElementById('s_wechat').value = s.wechat || '';
+      document.getElementById('s_sort').value = s.sort || '';
+      document.getElementById('schoolModal').style.display = 'flex';
+    };
+    window.closeSchoolModal = function () { document.getElementById('schoolModal').style.display = 'none'; };
+    window.saveSchool = async function () {
+      const name = document.getElementById('s_name').value.trim();
+      if (!name) return SG.toast('学校名称必填');
+      SG.showLoading();
+      try {
+        await adminApi('saveSchool', {
+          id: editingSchool ? editingSchool.id : undefined,
+          name,
+          region_id: Number(document.getElementById('s_region').value),
+          wechat: document.getElementById('s_wechat').value,
+          sort: Number(document.getElementById('s_sort').value) || 0,
+        });
+        SG.hideLoading(); SG.toast('已保存', 'success');
+        closeSchoolModal(); load();
+      } catch (e) { SG.hideLoading(); SG.toast(e.message); }
+    };
+    window.deleteSchool = function (id) {
+      if (!confirm('确定删除该学校？该学校用户将回到未选择状态。')) return;
+      adminApi('deleteSchool', { id }).then(() => { SG.toast('已删除', 'success'); load(); });
+    };
+
+    // ===== 公告 =====
+    function renderNotices() {
+      document.getElementById('noticeList').innerHTML = notices.length
+        ? notices.map((n) => `<div class="p-item">
+            <div class="p-info">
+              <div class="n-title">${n.title}</div>
+              <div class="n-content">${n.content || '（无内容）'}</div>
+              <div class="n-status ${n.status === 1 ? 'on' : 'off'}">${n.status === 1 ? '● 展示中' : '○ 已隐藏'} · 排序 ${n.sort || 0}</div>
+            </div>
+            <div class="p-actions">
+              <span class="act" onclick="openNoticeForm(${n.id})">编辑</span>
+              <span class="act danger" onclick="deleteNotice(${n.id})">删除</span>
+            </div>
+          </div>`).join('')
+        : '<div class="empty">暂无公告，点右上角发布</div>';
+    }
+    window.openNoticeForm = function (id) {
+      editingNotice = id ? notices.find((x) => x.id === id) : null;
+      document.getElementById('noticeFormTitle').textContent = editingNotice ? '✏️ 编辑公告' : '📢 发布公告';
+      const n = editingNotice || {};
+      document.getElementById('n_title').value = n.title || '';
+      document.getElementById('n_content').value = n.content || '';
+      document.getElementById('n_sort').value = n.sort || '';
+      document.getElementById('n_status').value = n.status === 0 ? 0 : 1;
+      document.getElementById('noticeModal').style.display = 'flex';
+    };
+    window.closeNoticeModal = function () { document.getElementById('noticeModal').style.display = 'none'; };
+    window.saveNotice = async function () {
+      const title = document.getElementById('n_title').value.trim();
+      if (!title) return SG.toast('公告标题必填');
+      SG.showLoading();
+      try {
+        await adminApi('saveNotice', {
+          id: editingNotice ? editingNotice.id : undefined,
+          title,
+          content: document.getElementById('n_content').value,
+          status: Number(document.getElementById('n_status').value),
+          sort: Number(document.getElementById('n_sort').value) || 0,
+        });
+        SG.hideLoading(); SG.toast('已保存', 'success');
+        closeNoticeModal(); load();
+      } catch (e) { SG.hideLoading(); SG.toast(e.message); }
+    };
+    window.deleteNotice = function (id) {
+      if (!confirm('确定删除该公告？')) return;
+      adminApi('deleteNotice', { id }).then(() => { SG.toast('已删除', 'success'); load(); });
+    };
+
+    load();
+  </script>
+</body>
+</html>

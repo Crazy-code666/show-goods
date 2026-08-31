@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>好物展示</title>
+  <link rel="stylesheet" href="/css/app.css">
+  <style>
+    .nav-logo { border: 2px dashed #fff; }
+    .user-bar { display: flex; align-items: center; padding: 12px 14px; margin: 10px; }
+    .avatar { width: 44px; height: 44px; border-radius: 50%; background: var(--grad); color: #fff;
+      text-align: center; line-height: 44px; font-size: 18px; font-weight: 700; margin-right: 10px; flex-shrink: 0; }
+    .avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+    .hello { font-size: 16px; font-weight: 800; }
+    .sub { font-size: 11px; color: var(--text-light); margin-top: 2px; }
+
+    .notice-bar { display: flex; align-items: center; background: #fff; border-radius: var(--radius-lg);
+      padding: 10px 12px; margin: 10px; box-shadow: var(--shadow-sm); min-height: 64px; }
+    .notice-tag { flex-shrink: 0; font-size: 13px; font-weight: 800; color: var(--red); background: #fff1f0;
+      padding: 5px 9px; border-radius: 6px; margin-right: 10px; }
+    .notice-swiper { flex: 1; overflow: hidden; height: 60px; position: relative; }
+    .notice-line { display: flex; flex-direction: column; justify-content: center; height: 60px;
+      padding-right: 50px; position: relative; cursor: pointer; }
+    .notice-title { font-size: 15px; font-weight: 800; line-height: 1.4; }
+    .notice-desc { font-size: 12px; color: var(--text-light); margin-top: 4px; line-height: 1.4;
+      overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .notice-more { position: absolute; right: 0; top: 50%; transform: translateY(-50%); font-size: 12px;
+      font-weight: 700; color: var(--red); }
+    .notice-item { position: absolute; left: 0; right: 0; top: 0; transition: transform 0.4s ease; }
+
+    .module { margin: 10px; }
+    .module-head { display: flex; justify-content: space-between; align-items: center; margin: 4px 2px 10px; }
+    .module-title { font-size: 17px; font-weight: 800; display: flex; align-items: center; }
+    .module-title::before { content: ''; width: 5px; height: 17px; border-radius: 3px; background: var(--grad); margin-right: 7px; }
+    .module-more { font-size: 12px; color: var(--text-light); cursor: pointer; }
+    .module-grid { display: flex; flex-wrap: wrap; justify-content: space-between; }
+    .p-card { width: calc(50% - 5px); background: #fff; border-radius: var(--radius-lg); overflow: hidden;
+      box-shadow: var(--shadow-sm); margin-bottom: 10px; cursor: pointer; }
+    .p-card .p-img { width: 100%; height: 170px; background: #f3effc; }
+    .p-card .p-name { padding: 8px 10px 0; font-size: 13.5px; font-weight: 600; line-height: 1.4;
+      min-height: 38px; }
+    .p-card .price { display: block; padding: 4px 10px 10px; font-size: 16px; }
+
+    /* 学校弹窗 */
+    .region-item, .school-item { display: flex; justify-content: space-between; align-items: center;
+      background: #f5f5f5; border-radius: 10px; padding: 14px; margin-bottom: 8px; font-size: 15px;
+      font-weight: 700; border: 2px solid transparent; cursor: pointer; }
+    .region-item:active, .school-item:active { transform: scale(0.97); }
+    .school-item.active { background: #fff1f0; border-color: var(--red); color: var(--red); }
+    .school-check { color: var(--red); font-weight: 800; }
+    .school-list { max-height: 320px; overflow-y: auto; }
+    .region-back { text-align: left; font-size: 13px; color: var(--red); font-weight: 700; padding: 2px 2px 10px; cursor: pointer; }
+  </style>
+</head>
+<body>
+
+  <div class="nav-bar">
+    <div class="nav-logo"><img src="https://ji-nan-lun-hua.oss-cn-beijing.aliyuncs.com/logo/logo.jpg" alt="logo"></div>
+    <div class="nav-title">济南轮滑联盟</div>
+  </div>
+
+  <div class="page-wrap">
+    <!-- 用户卡片 -->
+    <div class="user-bar glass">
+      <div class="avatar" id="avatarBox"></div>
+      <div class="flex-1">
+        <div class="hello" id="hello">Hi，微信用户</div>
+        <div class="sub" id="subText">请先选择你的学校</div>
+      </div>
+    </div>
+
+    <!-- 公告栏 -->
+    <div class="notice-bar" id="noticeBar" style="display:none;">
+      <div class="notice-tag">📢 公告</div>
+      <div class="notice-swiper" id="noticeSwiper"></div>
+    </div>
+
+    <!-- 商品模块 -->
+    <div id="modules"></div>
+    <div id="emptyTip" class="empty" style="display:none;">暂无商品</div>
+  </div>
+
+  <div class="tab-bar">
+    <a class="tab-item active" href="/"><span class="tab-icon">🏠</span>首页</a>
+    <a class="tab-item" href="/category.html"><span class="tab-icon">📂</span>分类</a>
+    <a class="tab-item" href="/mine.html"><span class="tab-icon">👤</span>我的</a>
+  </div>
+
+  <!-- 学校选择弹窗 -->
+  <div class="mask" id="schoolModal" style="display:none;">
+    <div class="modal">
+      <div id="stepRegion">
+        <div class="modal-title">📍 请选择你的地区</div>
+        <div class="modal-sub">每个地区的学校不同</div>
+        <div id="regionList"></div>
+      </div>
+      <div id="stepSchool" style="display:none;">
+        <div class="modal-title">🏫 请选择你的学校</div>
+        <div class="modal-sub">商家微信将根据学校显示</div>
+        <div class="region-back" onclick="SG_backToRegions()">‹ 切换地区</div>
+        <div class="school-list" id="schoolList"></div>
+        <div class="modal-save" id="confirmSchoolBtn" onclick="SG_confirmSchool()">确认选择</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+  <div id="loading"></div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    let user = null;
+    let schoolsCache = null;
+    let selectedRegionId = null;
+    let pickedSchoolId = 0;
+
+    // ===== 加载数据 =====
+    async function loadAll() {
+      SG.showLoading();
+      try {
+        const [cats, products, notices] = await Promise.all([
+          SG.api('/categories'), SG.api('/products'), SG.api('/notices')
+        ]);
+        renderModules(cats || [], products || []);
+        renderNotices(notices || []);
+      } catch (e) {
+        SG.toast(e.message);
+      }
+      SG.hideLoading();
+    }
+
+    function renderModules(cats, products) {
+      const box = document.getElementById('modules');
+      const html = (cats || []).map((c) => {
+        const list = products.filter((p) => p.category_id === c.id);
+        if (!list.length) return '';
+        return `<div class="module">
+          <div class="module-head">
+            <div class="module-title">${c.name}</div>
+            <div class="module-more" onclick="location.href='/category.html'">全部 ›</div>
+          </div>
+          <div class="module-grid">
+            ${list.map((p) => `<div class="p-card" onclick="location.href='/product.html?id=${p.id}'">
+              <img class="p-img" src="${p.image || ''}" loading="lazy">
+              <div class="p-name">${p.name}</div>
+              <div class="price">${p.price}</div>
+            </div>`).join('')}
+          </div>
+        </div>`;
+      }).join('');
+      box.innerHTML = html;
+      document.getElementById('emptyTip').style.display = html ? 'none' : 'block';
+    }
+
+    function renderNotices(notices) {
+      if (!notices || !notices.length) { document.getElementById('noticeBar').style.display = 'none'; return; }
+      const bar = document.getElementById('noticeBar');
+      const swiper = document.getElementById('noticeSwiper');
+      bar.style.display = 'flex';
+      swiper.innerHTML = notices.map((n, i) => `<div class="notice-item" data-i="${i}" onclick="location.href='/notice.html?id=${n.id}'">
+        <div class="notice-line">
+          <div class="notice-title">${n.title}</div>
+          <div class="notice-desc">${n.content || '点击查看详情'}</div>
+          <div class="notice-more">详情 ›</div>
+        </div>
+      </div>`).join('');
+      // 竖向轮播
+      const items = swiper.querySelectorAll('.notice-item');
+      let cur = 0;
+      const update = () => {
+        items.forEach((el, i) => {
+          el.style.transform = `translateY(${(i - cur) * 60}px)`;
+        });
+      };
+      update();
+      setInterval(() => { cur = (cur + 1) % items.length; update(); }, 3500);
+    }
+
+    // ===== 用户 =====
+    async function refreshUser() {
+      user = await SG.userGet();
+      const box = document.getElementById('avatarBox');
+      if (user && user.avatar) box.innerHTML = `<img src="${user.avatar}">`;
+      else box.textContent = user && user.nickname ? user.nickname[0] : '客';
+      document.getElementById('hello').textContent = 'Hi，' + (user && user.nickname ? user.nickname : '微信用户');
+      document.getElementById('subText').textContent = (user && user.school_id) ? '欢迎来到济南轮滑联盟' : '请先选择你的学校';
+      checkSchool();
+    }
+
+    // ===== 强制选学校（两步） =====
+    async function checkSchool() {
+      if (user && user.school_id) {
+        const schools = await SG.api('/schools');
+        if (schools.some((s) => s.id === user.school_id)) return;
+      }
+      SG.showLoading();
+      try {
+        const regions = await SG.api('/regions');
+        document.getElementById('regionList').innerHTML = regions.map((r) =>
+          `<div class="region-item" onclick="SG_pickRegion(${r.id})"><span>${r.name}</span><span class="school-check">›</span></div>`
+        ).join('');
+        document.getElementById('schoolModal').style.display = 'flex';
+      } finally { SG.hideLoading(); }
+    }
+
+    window.SG_pickRegion = async function (regionId) {
+      selectedRegionId = regionId;
+      document.getElementById('stepRegion').style.display = 'none';
+      document.getElementById('stepSchool').style.display = 'block';
+      SG.showLoading();
+      try {
+        const schools = await SG.api('/schools?region=' + regionId);
+        schoolsCache = schools;
+        document.getElementById('schoolList').innerHTML = schools.length
+          ? schools.map((s) => `<div class="school-item" data-id="${s.id}" onclick="SG_pickSchool(${s.id})"><span>${s.name}</span><span class="school-check"></span></div>`).join('')
+          : '<div class="empty">该地区暂无可选学校</div>';
+      } finally { SG.hideLoading(); }
+    };
+
+    window.SG_pickSchool = function (id) {
+      pickedSchoolId = id;
+      document.querySelectorAll('.school-item').forEach((el) => {
+        el.classList.toggle('active', Number(el.dataset.id) === id);
+        el.querySelector('.school-check').textContent = Number(el.dataset.id) === id ? '✓' : '';
+      });
+    };
+
+    window.SG_backToRegions = function () {
+      document.getElementById('stepSchool').style.display = 'none';
+      document.getElementById('stepRegion').style.display = 'block';
+    };
+
+    window.SG_confirmSchool = async function () {
+      if (!pickedSchoolId) return SG.toast('请选择学校');
+      SG.showLoading();
+      try {
+        await SG.userApi('/profile', { school_id: pickedSchoolId });
+        SG.toast('已选择学校', 'success');
+        document.getElementById('schoolModal').style.display = 'none';
+        await refreshUser();
+      } catch (e) { SG.toast(e.message); }
+      SG.hideLoading();
+    };
+
+    // ===== 初始化 =====
+    loadAll();
+    refreshUser();
+  </script>
+</body>
+</html>
